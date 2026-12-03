@@ -81,18 +81,18 @@ class StubbedContractSpec extends BaseSpec {
 
     Scenario("NO_FEEDBACK returns item 0 with correctly punctuated Welsh text") {
       val scenario = Some("NO_FEEDBACK")
-      val body = TestData.validVatReturn()
+      val body     = TestData.validVatReturn()
       val response = api.feedback(body = body, headers = headers(scenario))
 
-      response.status shouldBe 200
+      response.status                            shouldBe 200
       assertCorrelationHeader(response)
       (response.json \ "correlationId").toOption shouldBe None
 
       Seq("englishFeedback", "welshFeedback").foreach { language =>
         val items = (response.json \ language).as[Seq[JsObject]]
-        items should have size 1
+        items                                    should have size 1
         (items.head \ "itemNumber").as[String] shouldBe "0"
-        (items.head \ "path").toOption shouldBe None
+        (items.head \ "path").toOption         shouldBe None
       }
 
       val welshBody = (response.json \ "welshFeedback" \ 0 \ "body").as[String]
@@ -110,10 +110,10 @@ class StubbedContractSpec extends BaseSpec {
 
     Scenario("MULTIPLE_FEEDBACK matches each VAT field in both languages") {
       val scenario = Some("MULTIPLE_FEEDBACK")
-      val body = TestData.validVatReturn()
+      val body     = TestData.validVatReturn()
       val response = api.feedback(body = body, headers = headers(scenario))
 
-      response.status shouldBe 200
+      response.status                            shouldBe 200
       assertCorrelationHeader(response)
       (response.json \ "correlationId").as[String] should fullyMatch regex "[0-9A-Fa-f]{64}"
 
@@ -121,9 +121,9 @@ class StubbedContractSpec extends BaseSpec {
         val items = (response.json \ language).as[Seq[JsObject]]
         items.map { item =>
           (item \ "itemNumber").as[String] -> (item \ "path").as[String]
-        } should contain theSameElementAs Seq(
+        } should contain theSameElementsAs Seq(
           "1" -> "vatDueSales",
-          "2" -> "totalValuePurchaseExVat"
+          "2" -> "totalValuePurchasesExVAT"
         )
       }
 

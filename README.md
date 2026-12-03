@@ -19,7 +19,7 @@ Start MongoDB on port 27017 if it is not already running
 docker run --rm -d -p 27017:27017 --name mongo percona/percona-server-mongodb:6.0
 ```
 
-Run each command in a seperate terminal from the repository shown
+Run each command in a separate terminal from the repository shown
 
 ```bash
 # mtd-transaction-risking-stub
@@ -30,11 +30,12 @@ sbt -Dconfig.file="$PWD/../mtd-transaction-risking-api-tests/conf/application.re
 
 # mtd-transaction-risking with the External Test stubs enabled
 sbt -Dconfig.file="$PWD/../mtd-transaction-risking-api-tests/conf/application.stubbed-api-tests.conf" "run 9861"
+```
 
 Once all three services are running, run the full local suite from this repository 
 
 ```bash
-/run-tests.sh local
+./run-tests.sh local
 ```
 ### QA and Staging
 
@@ -56,7 +57,7 @@ sbt -Denvironment=staging "testOnly uk.gov.hmrc.api.remote.DeployedSuccessSpec"
 Check all project files are formatted as expected as follows:
 
 ```bash
-sbt scalafmtCheckAll scalafmtCheck
+sbt scalafmtCheckAll scalafmtSbtCheck
 ```
 
 Format `*.sbt` and `project/*.scala` files as follows:
