@@ -1,33 +1,55 @@
-**This is the template README. Please update this with project specific content.**
-
 # mtd-transaction-risking-api-tests
 
-<SERVICE_NAME> API tests.
+ScalaTest API tests for [VAT Assist](https://github.com/hmrc/mtd-transaction-risking)
+The local suite covers feedback, acknowledgement, validation, OpenAPI contracts and RSD and NRS retries.
 
 ## Pre-requisites
 
-### Services
+Use JDK 17 and sbt. For local tests, clone the service, the 
+[stub](https://github.com/hmrc/mtd-transaction-risking-stub) and this repository into the same parent directory 
+Leave port 9860 free for WireMock
 
-Start Mongo Docker container as follows:
+## Tests
+
+### Local
+
+Start MongoDB on port 27017 if it is not already running
 
 ```bash
 docker run --rm -d -p 27017:27017 --name mongo percona/percona-server-mongodb:6.0
 ```
 
-Start `<SERVICE_MANAGER_PROFILE>` services as follows:
+Run each command in a separate terminal from the repository shown
 
 ```bash
-sm2 --start <SERVICE_MANAGER_PROFILE>
+# mtd-transaction-risking-stub
+sbt "run 9859"
+
+# mtd-transaction-risking with retries enabled
+sbt -Dconfig.file="$PWD/../mtd-transaction-risking-api-tests/conf/application.retry-api-tests.conf" "run 9858"
+
+# mtd-transaction-risking with the External Test stubs enabled
+sbt -Dconfig.file="$PWD/../mtd-transaction-risking-api-tests/conf/application.stubbed-api-tests.conf" "run 9861"
 ```
 
-## Tests
-
-Run tests as follows:
-
-* Argument `<environment>` must be `local`, `dev`, `qa` or `staging`.
+Once all three services are running, run the full local suite from this repository 
 
 ```bash
-./run-tests.sh <environment>
+./run-tests.sh local
+```
+### QA and Staging
+
+Run `DeployedSuccessSpec` from this repository on a runner connected to the target environment
+
+```bash
+export TXR_TEST_VRN=123456789
+export TXR_TEST_VAT_RETURN_FILE="$PWD/src/test/resources/requests/valid-vat-return.json"
+
+# QA
+sbt -Denvironment=qa "testOnly uk.gov.hmrc.api.remote.DeployedSuccessSpec"
+
+# Staging
+sbt -Denvironment=staging "testOnly uk.gov.hmrc.api.remote.DeployedSuccessSpec"
 ```
 
 ## Scalafmt
@@ -35,19 +57,13 @@ Run tests as follows:
 Check all project files are formatted as expected as follows:
 
 ```bash
-sbt scalafmtCheckAll scalafmtCheck
+sbt scalafmtCheckAll scalafmtSbtCheck
 ```
 
 Format `*.sbt` and `project/*.scala` files as follows:
 
 ```bash
 sbt scalafmtSbt
-```
-
-Format all project files as follows:
-
-```bash
-sbt scalafmtAll
 ```
 
 ## License
