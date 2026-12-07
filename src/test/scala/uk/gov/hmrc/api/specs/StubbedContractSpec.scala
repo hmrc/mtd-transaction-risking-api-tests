@@ -95,9 +95,8 @@ class StubbedContractSpec extends BaseSpec {
         (items.head \ "path").toOption         shouldBe None
       }
 
-      val welshBody = (response.json \ "welshFeedback" \ 0 \ "body").as[String]
-      welshBody should include("o'ch datganiad")
-      welshBody should include("wedi'i gyflwyno")
+      (response.json \ "welshFeedback" \ 0 \ "body").as[String] shouldBe
+        TestData.noFeedbackWelshBody
 
       verifyStubbedPath("/feedback", scenario)
       validateContract(
@@ -122,8 +121,8 @@ class StubbedContractSpec extends BaseSpec {
         items.map { item =>
           (item \ "itemNumber").as[String] -> (item \ "path").as[String]
         } should contain theSameElementsAs Seq(
-          "1" -> "vatDueSales",
-          "2" -> "totalValuePurchasesExVAT"
+          "1" -> "/vatDueSales",
+          "2" -> "/totalValuePurchasesExVAT"
         )
       }
 
