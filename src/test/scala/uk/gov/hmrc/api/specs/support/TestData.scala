@@ -33,7 +33,7 @@ object TestData {
   )
 
   val noFeedbackWelshBody: String =
-    "Nid yw hwn yn wiriad cyflawn o'ch datganiad nac yn gardarnhad bod eich datganiad yn gywir. " +
+    "Nid yw hwn yn wiriad cyflawn o'ch datganiad nac yn gadarnhad bod eich datganiad yn gywir. " +
       "Nid yw eich datganiad wedi'i gyflwyno ar y cam hwn."
 
   def resource(name: String): String = Using.resource(Source.fromResource(name))(_.mkString)
