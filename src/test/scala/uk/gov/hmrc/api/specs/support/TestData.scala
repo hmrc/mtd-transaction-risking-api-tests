@@ -32,6 +32,10 @@ object TestData {
     "Authorization" -> s"Bearer $bearerToken"
   )
 
+  val noFeedbackWelshBody: String =
+    "Nid yw hwn yn wiriad cyflawn o'ch datganiad nac yn gadarnhad bod eich datganiad yn gywir. " +
+      "Nid yw eich datganiad wedi'i gyflwyno ar y cam hwn."
+
   def resource(name: String): String = Using.resource(Source.fromResource(name))(_.mkString)
 
   def validVatReturn(periodKey: String = "18AD"): JsObject =
