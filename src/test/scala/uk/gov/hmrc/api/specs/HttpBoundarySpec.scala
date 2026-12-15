@@ -34,6 +34,31 @@ class HttpBoundarySpec extends BaseSpec {
       assertNotCalled("/auth/authorise")
     }
 
+    // Verify RDS rejection is mapped to correct API error
+    Scenario("Return 400 when RDS rejects a correctyly formatted correlation ID") {
+      val unrecognisedCorrelationId = "0" * 64
+
+      val response = api.acknowledge(
+        correlationId = unrecognisedCorrelationId
+      )
+
+      assertError(response, 400, "ACKNOWLEDGEMENT_VALIDATION_FAILED")
+
+      (response.json \ "message").as[String] shouldBe
+        "The acknowledgement request failed validation"
+
+      downstream.server.verify(
+        1,
+        postRequestedFor(
+          urlPathEqualTo("/rds/assessments/acknowledge")
+        )
+      )
+
+      assertNotCalled("/acknowledge")
+      assertNotCalled("/rsd/receieve-and-store")
+      assertNotCalled("/nrs-orchestrator/submission")
+    }
+
     // send incomplete JSON over HTTP and checks that the body parse rejects it
     Scenario("Reject malformed JSON with 400") {
       val response = api.rawFeedback("{\"periodKey\":")
@@ -83,6 +108,26 @@ class HttpBoundarySpec extends BaseSpec {
       assertNotCalled("/acknowledge")
       assertNotCalled("/rsd/receive-and-store")
       assertNotCalled("/nrs-orchestrator/submission")
+    }
+
+    // Reject an incorrectly sized correlation ID before downstream processing
+    Scenario("Return 400 when the acknowledgement correlation ID is shorter than 64 characters") {
+      val invalidCorrelationId = TestData.rdsCorrelationId.dropRight(1)
+
+      val response = api.acknowledge(
+        correlationId = invalidCorrelationId
+      )
+
+      assertError(response, 400, "CORRELATION_ID_INVALID")
+
+      (response.json \ "message").as[String] shouldBe
+        "The provided correlation ID is invalid"
+
+      assertNotCalled("/SASLogon/oauth/token")
+      assertNotCalled("/rds/assessments/acknowledge/")
+      assertNotCalled("/acknowledge")
+      assertNotCalled("/rsd-receieve-and-store")
+      assertNotCalled("/nrs-orchestrator/submmission")
     }
   }
 }
