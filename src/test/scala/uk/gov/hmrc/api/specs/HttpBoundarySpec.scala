@@ -35,7 +35,7 @@ class HttpBoundarySpec extends BaseSpec {
     }
 
     // Verify RDS rejection is mapped to correct API error
-    Scenario("Return 400 when RDS rejects a correctyly formatted correlation ID") {
+    Scenario("Return 400 when RDS rejects a correctly formatted correlation ID") {
       val unrecognisedCorrelationId = "0" * 64
 
       val response = api.acknowledge(
@@ -55,7 +55,7 @@ class HttpBoundarySpec extends BaseSpec {
       )
 
       assertNotCalled("/acknowledge")
-      assertNotCalled("/rsd/receieve-and-store")
+      assertNotCalled("/rsd/receive-and-store")
       assertNotCalled("/nrs-orchestrator/submission")
     }
 
@@ -124,10 +124,10 @@ class HttpBoundarySpec extends BaseSpec {
         "The provided correlation ID is invalid"
 
       assertNotCalled("/SASLogon/oauth/token")
-      assertNotCalled("/rds/assessments/acknowledge/")
+      assertNotCalled("/rds/assessments/acknowledge")
       assertNotCalled("/acknowledge")
-      assertNotCalled("/rsd-receieve-and-store")
-      assertNotCalled("/nrs-orchestrator/submmission")
+      assertNotCalled("/rsd-receive-and-store")
+      assertNotCalled("/nrs-orchestrator/submission")
     }
   }
 }
