@@ -50,9 +50,11 @@ class HttpBoundarySpec extends BaseSpec {
       downstream.server.verify(
         1,
         postRequestedFor(
-          urlPathEqualTo("/rds/assessments/acknowledge")
-        )
+          urlPathEqualTo("/rds/assessments/acknowledge"))
+          .withRequestBody(containing(unrecognisedCorrelationId))
       )
+
+      Thread.sleep(500)
 
       assertNotCalled("/acknowledge")
       assertNotCalled("/rsd/receive-and-store")
@@ -126,7 +128,7 @@ class HttpBoundarySpec extends BaseSpec {
       assertNotCalled("/SASLogon/oauth/token")
       assertNotCalled("/rds/assessments/acknowledge")
       assertNotCalled("/acknowledge")
-      assertNotCalled("/rsd-receive-and-store")
+      assertNotCalled("/rsd/receive-and-store")
       assertNotCalled("/nrs-orchestrator/submission")
     }
   }
