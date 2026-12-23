@@ -92,13 +92,7 @@ class RetryLifecycleSpec extends BaseSpec {
   targets.foreach { target =>
     Feature(s"${target.name} retry lifecycle through the running application") {
 
-      // For each service, force 503, observe Mongo persistence, restore success,
-      // then verify the scheduled rettry replays the request and deletes its record
-
-      Scenario(
-        s"${target.name}: persist a retryable failure, retry successfully and delete the work item"
-      ) {
-        val scenario      = failingScenario(target)
+        def verifyRecovery(scenario: String): Unit = {
         val correlationId = submitAcknowledgement(target)
         val queued        = awaitQueued(target, correlationId)
 
@@ -110,6 +104,7 @@ class RetryLifecycleSpec extends BaseSpec {
           downstream.server.getAllServeEvents.asScala.exists { event =>
             event.getRequest.getUrl == target.path &&
             event.getRequest.getHeader(target.header) == correlationId &&
+              Option(event.getStubMapping).exists(_.getRequiredScenarioState == "Recovered") &&
             Option(event.getResponse).exists(_.getStatus == target.successStatus)
           } shouldBe true
 
@@ -121,6 +116,49 @@ class RetryLifecycleSpec extends BaseSpec {
         info(
           s"${target.name} work item ${queued.id} was deleted after recovery"
         )
+      }
+      
+      val retryableStatuses =
+        if (target.name == "RSD") Seq(408, 429, 503)
+        else Seq(429, 503)
+        
+      retryableStatuses.foreach{ status =>
+        Scenario(s"${target.name}: retry HTTP $status and delete the work item on recovery") {
+          verifyRecovery(failingScenario(target, status))
+        }
+      }  
+      
+      Scenario(s"${target.name}: retry a timed-out request and delete the work item on recovery") {
+        verifyRecovery(
+          failingScenario(
+            target,
+            target.successStatus,
+            delayMillis = 3000
+          )
+        )
+      }
+      
+      val permanentStatuses = {
+        if(target.name == "RSD") Seq(499)
+        else Seq(408, 499)
+        
+        permanentStatuses.foreach { status => 
+          Scenario(s"${target.name}: mark HTTP $status permanently failed on first attempt") {
+            failingScenario(target, status)
+            
+            val correlationId = submitAcknowledgement(target)
+            
+            val item = eventually{
+              val items = mongo.find(target.collection, correlationId)
+              items should have size 1
+              items.head
+            }
+            
+            items.status shouldBe "permanently-failed"
+            item.failureCount shouldBe 0
+            
+            request(target, correlationId) should have size 1
+          }
       }
 
       // For each service, keept returning 503 until all ten retries are exhausted,
@@ -201,7 +239,7 @@ class RetryLifecycleSpec extends BaseSpec {
     }
   }
 
-  private def failingScenario(target: Target, status: Int = 503): String = {
+  private def failingScenario(target: Target, status: Int = 503, delayMillis: Int = 0): String = {
     val name = s"${target.name}-${UUID.randomUUID()}"
 
     downstream.server.stubFor(
@@ -209,7 +247,7 @@ class RetryLifecycleSpec extends BaseSpec {
         .atPriority(1)
         .inScenario(name)
         .whenScenarioStateIs(WireMockScenario.STARTED)
-        .willReturn(aResponse().withStatus(status))
+        .willReturn(aResponse().withStatus(status).withFixedDelay(delayMillis))
     )
 
     downstream.server.stubFor(
