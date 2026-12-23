@@ -138,7 +138,7 @@ class RetryLifecycleSpec extends BaseSpec {
         )
       }
       
-      val permanentStatuses = {
+      val permanentStatuses = 
         if(target.name == "RSD") Seq(499)
         else Seq(408, 499)
         
@@ -154,10 +154,10 @@ class RetryLifecycleSpec extends BaseSpec {
               items.head
             }
             
-            items.status shouldBe "permanently-failed"
+            item.status shouldBe "permanently-failed"
             item.failureCount shouldBe 0
             
-            request(target, correlationId) should have size 1
+            requests(target, correlationId) should have size 1
           }
       }
 
