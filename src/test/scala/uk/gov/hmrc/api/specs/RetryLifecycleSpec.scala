@@ -92,7 +92,7 @@ class RetryLifecycleSpec extends BaseSpec {
   targets.foreach { target =>
     Feature(s"${target.name} retry lifecycle through the running application") {
 
-        def verifyRecovery(scenario: String): Unit = {
+      def verifyRecovery(scenario: String): Unit = {
         val correlationId = submitAcknowledgement(target)
         val queued        = awaitQueued(target, correlationId)
 
@@ -104,7 +104,7 @@ class RetryLifecycleSpec extends BaseSpec {
           downstream.server.getAllServeEvents.asScala.exists { event =>
             event.getRequest.getUrl == target.path &&
             event.getRequest.getHeader(target.header) == correlationId &&
-              Option(event.getStubMapping).exists(_.getRequiredScenarioState == "Recovered") &&
+            Option(event.getStubMapping).exists(_.getRequiredScenarioState == "Recovered") &&
             Option(event.getResponse).exists(_.getStatus == target.successStatus)
           } shouldBe true
 
@@ -117,17 +117,17 @@ class RetryLifecycleSpec extends BaseSpec {
           s"${target.name} work item ${queued.id} was deleted after recovery"
         )
       }
-      
+
       val retryableStatuses =
         if (target.name == "RSD") Seq(408, 429, 503)
         else Seq(429, 503)
-        
-      retryableStatuses.foreach{ status =>
+
+      retryableStatuses.foreach { status =>
         Scenario(s"${target.name}: retry HTTP $status and delete the work item on recovery") {
           verifyRecovery(failingScenario(target, status))
         }
-      }  
-      
+      }
+
       Scenario(s"${target.name}: retry a timed-out request and delete the work item on recovery") {
         verifyRecovery(
           failingScenario(
@@ -137,28 +137,28 @@ class RetryLifecycleSpec extends BaseSpec {
           )
         )
       }
-      
-      val permanentStatuses = 
-        if(target.name == "RSD") Seq(499)
+
+      val permanentStatuses =
+        if (target.name == "RSD") Seq(499)
         else Seq(408, 499)
-        
-        permanentStatuses.foreach { status => 
-          Scenario(s"${target.name}: mark HTTP $status permanently failed on first attempt") {
-            failingScenario(target, status)
-            
-            val correlationId = submitAcknowledgement(target)
-            
-            val item = eventually{
-              val items = mongo.find(target.collection, correlationId)
-              items should have size 1
-              items.head
-            }
-            
-            item.status shouldBe "permanently-failed"
-            item.failureCount shouldBe 0
-            
-            requests(target, correlationId) should have size 1
+
+      permanentStatuses.foreach { status =>
+        Scenario(s"${target.name}: mark HTTP $status permanently failed on first attempt") {
+          failingScenario(target, status)
+
+          val correlationId = submitAcknowledgement(target)
+
+          val item = eventually {
+            val items = mongo.find(target.collection, correlationId)
+            items should have size 1
+            items.head
           }
+
+          item.status       shouldBe "permanently-failed"
+          item.failureCount shouldBe 0
+
+          requests(target, correlationId) should have size 1
+        }
       }
 
       // For each service, keept returning 503 until all ten retries are exhausted,
