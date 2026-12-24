@@ -49,8 +49,7 @@ class HttpBoundarySpec extends BaseSpec {
 
       downstream.server.verify(
         1,
-        postRequestedFor(
-          urlPathEqualTo("/rds/assessments/acknowledge"))
+        postRequestedFor(urlPathEqualTo("/rds/assessments/acknowledge"))
           .withRequestBody(containing(unrecognisedCorrelationId))
       )
 
